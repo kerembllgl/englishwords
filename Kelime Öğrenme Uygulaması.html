@@ -1,0 +1,1300 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WordMaster - Kelime Öğrenme Uygulaması</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+        }
+        /* 3D Flashcard Flip Animation */
+        .perspective-1000 {
+            perspective: 1000px;
+        }
+        .transform-style-3d {
+            transform-style: preserve-3d;
+            transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .backface-hidden {
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+        }
+        .rotate-y-180 {
+            transform: rotateY(180deg);
+        }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        /* Hide elements smoothly */
+        .fade-in {
+            animation: fadeIn 0.3s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="text-slate-800 min-h-screen flex flex-col">
+
+    <!-- Top Navigation Header -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+            <div class="flex items-center space-x-3 cursor-pointer" onclick="switchTab('lists')">
+                <div class="bg-indigo-600 text-white p-2 rounded-xl shadow-sm">
+                    <i data-lucide="book-open" class="w-5 h-5"></i>
+                </div>
+                <span class="font-bold text-xl tracking-tight text-slate-900">Word<span class="text-indigo-600">Master</span></span>
+            </div>
+
+            <!-- Navigation Tabs (Desktop & Mobile) -->
+            <nav class="flex items-center space-x-1 sm:space-x-2 bg-slate-100 p-1 rounded-xl">
+                <button onclick="switchTab('lists')" id="nav-lists" class="nav-btn px-3 sm:px-4 py-1.5 rounded-lg text-sm font-medium transition-all flex items-center space-x-1.5 bg-white text-indigo-600 shadow-sm">
+                    <i data-lucide="folder" class="w-4 h-4"></i>
+                    <span class="hidden sm:inline">Listelerim</span>
+                </button>
+                <button onclick="switchTab('study')" id="nav-study" class="nav-btn px-3 sm:px-4 py-1.5 rounded-lg text-sm font-medium transition-all flex items-center space-x-1.5 text-slate-600 hover:text-slate-900">
+                    <i data-lucide="layers" class="w-4 h-4"></i>
+                    <span class="hidden sm:inline">Çalışma Kartları</span>
+                </button>
+                <button onclick="switchTab('games')" id="nav-games" class="nav-btn px-3 sm:px-4 py-1.5 rounded-lg text-sm font-medium transition-all flex items-center space-x-1.5 text-slate-600 hover:text-slate-900 relative">
+                    <i data-lucide="gamepad-2" class="w-4 h-4"></i>
+                    <span class="hidden sm:inline">Tekrar Oyunları</span>
+                    <span id="unknown-badge" class="hidden absolute -top-1.5 -right-1.5 bg-rose-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full shadow-sm">0</span>
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+
+        <!-- ========================================== -->
+        <!-- TAB 1: LISTS & WORD MANAGEMENT             -->
+        <!-- ========================================== -->
+        <section id="tab-lists" class="fade-in space-y-6">
+            <!-- Header & Create List Button -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <h1 class="text-2xl font-bold text-slate-900">Kelime Listelerim</h1>
+                    <p class="text-slate-500 text-sm mt-1">Kendi kelime listelerinizi oluşturun, düzenleyin ve çalışmaya başlayın.</p>
+                </div>
+                <button onclick="openCreateListModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2.5 rounded-xl font-medium text-sm transition-colors shadow-sm flex items-center justify-center space-x-2">
+                    <i data-lucide="plus" class="w-4 h-4"></i>
+                    <span>Yeni Liste Oluştur</span>
+                </button>
+            </div>
+
+            <!-- Lists Grid -->
+            <div id="lists-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                <!-- Lists injected by JS -->
+            </div>
+
+            <!-- Active List Detail / Word Management Panel -->
+            <div id="list-detail-view" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden mt-8 fade-in">
+                <div class="p-5 sm:p-6 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-slate-50/50">
+                    <div class="flex items-center space-x-3">
+                        <button onclick="closeListDetail()" class="p-2 rounded-lg hover:bg-slate-200/70 text-slate-600 transition-colors" title="Listelere Dön">
+                            <i data-lucide="arrow-left" class="w-5 h-5"></i>
+                        </button>
+                        <div>
+                            <h2 id="detail-list-title" class="text-xl font-bold text-slate-900">Liste Adı</h2>
+                            <div class="flex items-center space-x-3 text-xs font-medium mt-1">
+                                <span id="detail-total-count" class="text-slate-500">0 Kelime</span>
+                                <span class="text-slate-300">•</span>
+                                <span id="detail-known-count" class="text-emerald-600">0 Biliyorum</span>
+                                <span class="text-slate-300">•</span>
+                                <span id="detail-unknown-count" class="text-rose-600">0 Bilmiyorum</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <button onclick="studyCurrentList()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-xl text-sm font-medium transition-colors flex items-center space-x-1.5 shadow-sm">
+                            <i data-lucide="play" class="w-4 h-4"></i>
+                            <span>Çalışmaya Başla</span>
+                        </button>
+                        <button onclick="openAddWordModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-xl text-sm font-medium transition-colors flex items-center space-x-1.5 shadow-sm">
+                            <i data-lucide="plus" class="w-4 h-4"></i>
+                            <span>Kelime Ekle</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Words Table / List -->
+                <div class="p-5 sm:p-6">
+                    <div id="words-list-container" class="space-y-3">
+                        <!-- Words injected by JS -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- TAB 2: STUDY / FLASHCARDS                  -->
+        <!-- ========================================== -->
+        <section id="tab-study" class="hidden fade-in max-w-3xl mx-auto space-y-6">
+            <!-- Study Controls Header -->
+            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div class="flex items-center space-x-3 flex-1">
+                    <label for="study-list-select" class="text-sm font-medium text-slate-600 whitespace-nowrap">Liste:</label>
+                    <select id="study-list-select" onchange="initStudySession()" class="w-full sm:w-auto flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <!-- Options injected by JS -->
+                    </select>
+                </div>
+                <div class="flex items-center space-x-2">
+                    <label for="study-filter-select" class="text-sm font-medium text-slate-600 whitespace-nowrap">Filtre:</label>
+                    <select id="study-filter-select" onchange="initStudySession()" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <option value="all">Tümü</option>
+                        <option value="unknown">Bilmediklerim</option>
+                        <option value="unmarked">İşaretlenmemişler</option>
+                        <option value="known">Bildiklerim</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Progress Bar -->
+            <div id="study-progress-wrapper" class="space-y-1.5">
+                <div class="flex justify-between text-xs font-medium text-slate-500">
+                    <span id="study-counter">Kart 0 / 0</span>
+                    <span id="study-status-badge" class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-200 text-slate-600">İşaretlenmemiş</span>
+                </div>
+                <div class="w-full bg-slate-200 rounded-full h-2 overflow-hidden">
+                    <div id="study-progress-bar" class="bg-indigo-600 h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
+                </div>
+            </div>
+
+            <!-- Flashcard Container -->
+            <div id="flashcard-area" class="perspective-1000 w-full h-80 sm:h-96 cursor-pointer select-none" onclick="flipCard()">
+                <div id="flashcard-inner" class="relative w-full h-full transform-style-3d rounded-3xl shadow-md">
+                    
+                    <!-- FRONT FACE (English) -->
+                    <div class="absolute inset-0 backface-hidden bg-white border border-slate-200 rounded-3xl p-6 sm:p-10 flex flex-col justify-between">
+                        <div class="flex justify-between items-start">
+                            <span class="text-xs font-bold uppercase tracking-wider text-indigo-600 bg-indigo-50 px-3 py-1 rounded-full">Ön Yüz (EN)</span>
+                            <button onclick="event.stopPropagation(); speakCurrentCard('en')" class="p-2.5 rounded-full bg-indigo-50 hover:bg-indigo-100 text-indigo-600 transition-colors" title="İngilizce Seslendir">
+                                <i data-lucide="volume-2" class="w-5 h-5"></i>
+                            </button>
+                        </div>
+
+                        <div class="text-center my-auto space-y-3">
+                            <h2 id="card-front-word" class="text-3xl sm:text-5xl font-bold text-slate-900 tracking-tight">Kelime</h2>
+                            <p id="card-front-forms" class="text-sm sm:text-base font-medium text-indigo-600 bg-indigo-50/60 inline-block px-3 py-1 rounded-lg"></p>
+                        </div>
+
+                        <div class="bg-slate-50 rounded-2xl p-4 border border-slate-100 flex items-center justify-between gap-3">
+                            <p id="card-front-sentence" class="text-sm sm:text-base text-slate-700 italic flex-1"></p>
+                            <button onclick="event.stopPropagation(); speakCurrentSentence('en')" class="p-2 rounded-lg hover:bg-slate-200 text-slate-600 transition-colors flex-shrink-0" title="Örnek Cümleyi Seslendir">
+                                <i data-lucide="volume-1" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- BACK FACE (Turkish) -->
+                    <div class="absolute inset-0 backface-hidden rotate-y-180 bg-indigo-900 text-white rounded-3xl p-6 sm:p-10 flex flex-col justify-between shadow-inner">
+                        <div class="flex justify-between items-start">
+                            <span class="text-xs font-bold uppercase tracking-wider text-indigo-200 bg-white/10 px-3 py-1 rounded-full">Arka Yüz (TR)</span>
+                            <button onclick="event.stopPropagation(); speakCurrentCard('tr')" class="p-2.5 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors" title="Türkçe Seslendir">
+                                <i data-lucide="volume-2" class="w-5 h-5"></i>
+                            </button>
+                        </div>
+
+                        <div class="text-center my-auto space-y-3">
+                            <h2 id="card-back-word" class="text-3xl sm:text-5xl font-bold tracking-tight">Anlamı</h2>
+                            <p id="card-back-forms" class="text-sm sm:text-base font-medium text-indigo-200 bg-white/10 inline-block px-3 py-1 rounded-lg"></p>
+                        </div>
+
+                        <div class="bg-white/10 rounded-2xl p-4 border border-white/10 flex items-center justify-between gap-3">
+                            <p id="card-back-sentence" class="text-sm sm:text-base text-indigo-50 italic flex-1"></p>
+                            <button onclick="event.stopPropagation(); speakCurrentSentence('tr')" class="p-2 rounded-lg hover:bg-white/20 text-indigo-100 transition-colors flex-shrink-0" title="Türkçe Cümleyi Seslendir">
+                                <i data-lucide="volume-1" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- Empty State for Study -->
+            <div id="study-empty-state" class="hidden bg-white rounded-3xl border border-slate-200 p-12 text-center space-y-4">
+                <div class="w-16 h-16 bg-slate-100 text-slate-400 rounded-full flex items-center justify-center mx-auto">
+                    <i data-lucide="inbox" class="w-8 h-8"></i>
+                </div>
+                <h3 class="text-lg font-bold text-slate-800">Bu filtrede kelime bulunamadı</h3>
+                <p class="text-sm text-slate-500 max-w-md mx-auto">Seçtiğiniz listede veya filtrede çalışılacak kelime yok. Filtreyi değiştirebilir veya yeni kelimeler ekleyebilirsiniz.</p>
+                <button onclick="switchTab('lists')" class="bg-indigo-600 text-white px-5 py-2.5 rounded-xl text-sm font-medium hover:bg-indigo-700 transition-colors">Listelere Dön</button>
+            </div>
+
+            <!-- Action Buttons (Know / Don't Know / Nav) -->
+            <div id="study-actions" class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
+                <button onclick="prevCard()" class="order-3 sm:order-1 bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 font-medium py-3.5 px-4 rounded-2xl transition-colors flex items-center justify-center space-x-2 shadow-sm">
+                    <i data-lucide="chevron-left" class="w-5 h-5"></i>
+                    <span>Önceki</span>
+                </button>
+                <button onclick="markWordStatus('unknown')" class="order-1 sm:order-2 bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 font-semibold py-3.5 px-4 rounded-2xl transition-all flex items-center justify-center space-x-2 shadow-sm active:scale-95">
+                    <i data-lucide="x-circle" class="w-5 h-5"></i>
+                    <span>Bilmiyorum</span>
+                </button>
+                <button onclick="markWordStatus('known')" class="order-2 sm:order-3 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 font-semibold py-3.5 px-4 rounded-2xl transition-all flex items-center justify-center space-x-2 shadow-sm active:scale-95">
+                    <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+                    <span>Biliyorum</span>
+                </button>
+                <button onclick="nextCard()" class="order-4 sm:order-4 bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 font-medium py-3.5 px-4 rounded-2xl transition-colors flex items-center justify-center space-x-2 shadow-sm">
+                    <span>Sonraki</span>
+                    <i data-lucide="chevron-right" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <p class="text-center text-xs text-slate-400">İpucu: Kartı çevirmek için üzerine tıklayın veya boşluk (Space) tuşuna basın.</p>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- TAB 3: REVIEW GAMES (FOR UNKNOWN WORDS)    -->
+        <!-- ========================================== -->
+        <section id="tab-games" class="hidden fade-in max-w-4xl mx-auto space-y-6">
+            <div class="text-center space-y-2">
+                <h1 class="text-2xl sm:text-3xl font-bold text-slate-900">Kelime Tekrar Oyunları</h1>
+                <p class="text-slate-500 text-sm max-w-xl mx-auto">
+                    "Bilmiyorum" olarak işaretlediğiniz kelimeleri eğlenceli oyunlarla pekiştirin ve öğrendikçe "Biliyorum" grubuna taşıyın.
+                </p>
+                <div class="inline-flex items-center space-x-2 bg-rose-50 text-rose-700 px-4 py-1.5 rounded-full text-sm font-semibold border border-rose-200 mt-2">
+                    <i data-lucide="alert-circle" class="w-4 h-4"></i>
+                    <span id="games-unknown-count">0 adet tekrar edilecek kelime var</span>
+                </div>
+            </div>
+
+            <!-- Game Selector Cards -->
+            <div id="game-menu" class="grid grid-cols-1 md:grid-cols-3 gap-5 pt-2">
+                <!-- Game 1: Multiple Choice Quiz -->
+                <div onclick="startGame('quiz')" class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm hover:shadow-md hover:border-indigo-300 transition-all cursor-pointer group flex flex-col items-center text-center space-y-4">
+                    <div class="w-14 h-14 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center group-hover:scale-110 transition-transform">
+                        <i data-lucide="help-circle" class="w-7 h-7"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-lg text-slate-900">Çoktan Seçmeli Test</h3>
+                        <p class="text-xs text-slate-500 mt-1">Bilmediğiniz kelimelerin doğru Türkçe karşılığını 4 şık arasından seçin.</p>
+                    </div>
+                    <span class="text-xs font-semibold text-indigo-600 bg-indigo-50 px-3 py-1 rounded-full">En az 4 kelime önerilir</span>
+                </div>
+
+                <!-- Game 2: Matching Game -->
+                <div onclick="startGame('match')" class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm hover:shadow-md hover:border-emerald-300 transition-all cursor-pointer group flex flex-col items-center text-center space-y-4">
+                    <div class="w-14 h-14 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center group-hover:scale-110 transition-transform">
+                        <i data-lucide="grid" class="w-7 h-7"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-lg text-slate-900">Eşleştirme Oyunu</h3>
+                        <p class="text-xs text-slate-500 mt-1">İngilizce kelimeler ile Türkçe anlamlarını hafızanızı kullanarak eşleştirin.</p>
+                    </div>
+                    <span class="text-xs font-semibold text-emerald-600 bg-emerald-50 px-3 py-1 rounded-full">Hız ve Hafıza</span>
+                </div>
+
+                <!-- Game 3: Typing / Spelling Game -->
+                <div onclick="startGame('typing')" class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm hover:shadow-md hover:border-amber-300 transition-all cursor-pointer group flex flex-col items-center text-center space-y-4">
+                    <div class="w-14 h-14 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center group-hover:scale-110 transition-transform">
+                        <i data-lucide="keyboard" class="w-7 h-7"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-lg text-slate-900">Yazma Pratiği</h3>
+                        <p class="text-xs text-slate-500 mt-1">Türkçesi verilen kelimenin İngilizcesini dinleyerek veya hatırlayarak yazın.</p>
+                    </div>
+                    <span class="text-xs font-semibold text-amber-600 bg-amber-50 px-3 py-1 rounded-full">Kalıcı Öğrenme</span>
+                </div>
+            </div>
+
+            <!-- Active Game Area -->
+            <div id="active-game-area" class="hidden bg-white rounded-3xl border border-slate-200 shadow-sm p-6 sm:p-8 fade-in">
+                <div class="flex items-center justify-between pb-4 mb-6 border-b border-slate-100">
+                    <button onclick="exitGame()" class="flex items-center space-x-1.5 text-sm font-medium text-slate-600 hover:text-slate-900">
+                        <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                        <span>Oyunlara Dön</span>
+                    </button>
+                    <h2 id="active-game-title" class="font-bold text-slate-900">Oyun</h2>
+                    <div id="active-game-score" class="text-sm font-bold text-indigo-600 bg-indigo-50 px-3 py-1 rounded-full">Skor: 0</div>
+                </div>
+
+                <!-- Dynamic Game Content -->
+                <div id="game-content"></div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ========================================== -->
+    <!-- MODALS                                     -->
+    <!-- ========================================== -->
+
+    <!-- Create List Modal -->
+    <div id="create-list-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl fade-in space-y-4">
+            <div class="flex justify-between items-center">
+                <h3 class="text-lg font-bold text-slate-900">Yeni Kelime Listesi</h3>
+                <button onclick="closeModal('create-list-modal')" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-slate-700 mb-1">Liste Adı</label>
+                <input type="text" id="new-list-name" placeholder="Örn: Günlük Konuşma, YDS Fiilleri..." class="w-full border border-slate-300 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-slate-700 mb-1">Açıklama (İsteğe bağlı)</label>
+                <input type="text" id="new-list-desc" placeholder="Liste hakkında kısa bir not" class="w-full border border-slate-300 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            </div>
+            <div class="flex justify-end space-x-2 pt-2">
+                <button onclick="closeModal('create-list-modal')" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100">İptal</button>
+                <button onclick="saveNewList()" class="px-5 py-2 rounded-xl text-sm font-medium bg-indigo-600 text-white hover:bg-indigo-700 shadow-sm">Oluştur</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add / Edit Word Modal -->
+    <div id="word-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-xl fade-in space-y-5 my-8">
+            <div class="flex justify-between items-center border-b border-slate-100 pb-3">
+                <h3 id="word-modal-title" class="text-lg font-bold text-slate-900">Yeni Kelime Ekle</h3>
+                <button onclick="closeModal('word-modal')" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            
+            <input type="hidden" id="edit-word-id">
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <!-- Front Side (English) -->
+                <div class="space-y-3 bg-indigo-50/50 p-4 rounded-xl border border-indigo-100">
+                    <div class="flex items-center space-x-2 text-indigo-700 font-semibold text-sm mb-2">
+                        <span class="w-2 h-2 rounded-full bg-indigo-600"></span>
+                        <span>Ön Yüz (İngilizce)</span>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-700 mb-1">Kelime (İngilizce) *</label>
+                        <input type="text" id="word-en" placeholder="Örn: Accomplish" class="w-full border border-slate-300 bg-white rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-700 mb-1">Diğer Formları (Fiil, İsim, Sıfat vb.)</label>
+                        <input type="text" id="word-forms-en" placeholder="Örn: accomplishment (n), accomplished (adj)" class="w-full border border-slate-300 bg-white rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-700 mb-1">Örnek Cümle (İngilizce)</label>
+                        <textarea id="word-sentence-en" rows="2" placeholder="Örn: We can accomplish this task together." class="w-full border border-slate-300 bg-white rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+                    </div>
+                </div>
+
+                <!-- Back Side (Turkish) -->
+                <div class="space-y-3 bg-emerald-50/50 p-4 rounded-xl border border-emerald-100">
+                    <div class="flex items-center space-x-2 text-emerald-700 font-semibold text-sm mb-2">
+                        <span class="w-2 h-2 rounded-full bg-emerald-600"></span>
+                        <span>Arka Yüz (Türkçe)</span>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-700 mb-1">Kelime (Türkçe) *</label>
+                        <input type="text" id="word-tr" placeholder="Örn: Başarmak, üstesinden gelmek" class="w-full border border-slate-300 bg-white rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-700 mb-1">Diğer Formlarının Türkçesi</label>
+                        <input type="text" id="word-forms-tr" placeholder="Örn: başarı (i), başarılı (s)" class="w-full border border-slate-300 bg-white rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-700 mb-1">Örnek Cümlenin Türkçesi</label>
+                        <textarea id="word-sentence-tr" rows="2" placeholder="Örn: Bu görevi birlikte başarabiliriz." class="w-full border border-slate-300 bg-white rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex justify-end space-x-2 pt-2 border-t border-slate-100">
+                <button onclick="closeModal('word-modal')" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100">İptal</button>
+                <button onclick="saveWord()" class="px-6 py-2 rounded-xl text-sm font-medium bg-indigo-600 text-white hover:bg-indigo-700 shadow-sm">Kaydet</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Custom Toast / Message Box -->
+    <div id="toast" class="hidden fixed bottom-5 right-5 z-50 bg-slate-900 text-white px-5 py-3 rounded-xl shadow-lg text-sm font-medium flex items-center space-x-2 fade-in">
+        <span id="toast-message"></span>
+    </div>
+
+    <script>
+        // ==========================================
+        // DATA & STATE MANAGEMENT
+        // ==========================================
+        const STORAGE_KEY = 'wordmaster_app_data_v1';
+
+        // Sample initial data so the user can immediately test all features
+        const defaultData = {
+            lists: [
+                {
+                    id: 'list-1',
+                    name: 'Günlük İngilizce & Akademik',
+                    description: 'Başlangıç için örnek kelimeler ve diğer formları.',
+                    words: [
+                        {
+                            id: 'w-1',
+                            en: 'Accomplish',
+                            formsEn: 'accomplishment (n), accomplished (adj)',
+                            sentenceEn: 'She worked hard to accomplish her goals.',
+                            tr: 'Başarmak, üstesinden gelmek',
+                            formsTr: 'başarı (i), başarılı/uzman (s)',
+                            sentenceTr: 'Hedeflerine ulaşmak için çok çalıştı.',
+                            status: 'unknown'
+                        },
+                        {
+                            id: 'w-2',
+                            en: 'Determine',
+                            formsEn: 'determination (n), determined (adj)',
+                            sentenceEn: 'We need to determine the best strategy for the project.',
+                            tr: 'Belirlemek, karar vermek',
+                            formsTr: 'kararlılık (i), kararlı (s)',
+                            sentenceTr: 'Proje için en iyi stratejiyi belirlememiz gerekiyor.',
+                            status: 'unknown'
+                        },
+                        {
+                            id: 'w-3',
+                            en: 'Encourage',
+                            formsEn: 'encouragement (n), encouraging (adj)',
+                            sentenceEn: 'Good teachers always encourage their students to ask questions.',
+                            tr: 'Cesaretlendirmek, teşvik etmek',
+                            formsTr: 'teşvik (i), cesaret verici (s)',
+                            sentenceTr: 'İyi öğretmenler öğrencilerini her zaman soru sormaya teşvik eder.',
+                            status: 'unknown'
+                        },
+                        {
+                            id: 'w-4',
+                            en: 'Significant',
+                            formsEn: 'significance (n), significantly (adv)',
+                            sentenceEn: 'There has been a significant increase in online learning.',
+                            tr: 'Önemli, kayda değer',
+                            formsTr: 'önem (i), önemli ölçüde (z)',
+                            sentenceTr: 'Çevrimiçi öğrenmede önemli bir artış oldu.',
+                            status: 'unknown'
+                        },
+                        {
+                            id: 'w-5',
+                            en: 'Appreciate',
+                            formsEn: 'appreciation (n), appreciative (adj)',
+                            sentenceEn: 'I really appreciate your help with the presentation.',
+                            tr: 'Takdir etmek, minnettar olmak',
+                            formsTr: 'takdir (i), minnettar (s)',
+                            sentenceTr: 'Sunum konusundaki yardımınızı gerçekten takdir ediyorum.',
+                            status: 'known'
+                        }
+                    ]
+                }
+            ]
+        };
+
+        let appData = loadData();
+        let activeListId = null;
+        
+        // Study State
+        let studyCards = [];
+        let currentCardIndex = 0;
+        let isCardFlipped = false;
+
+        // Game State
+        let currentGameScore = 0;
+        let gameWords = [];
+        let gameStep = 0;
+
+        function loadData() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                return raw ? JSON.parse(raw) : defaultData;
+            } catch (e) {
+                return defaultData;
+            }
+        }
+
+        function saveData() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+            updateBadges();
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-message').textContent = msg;
+            toast.classList.remove('hidden');
+            setTimeout(() => toast.classList.add('hidden'), 2600);
+        }
+
+        function getAllUnknownWords() {
+            const unknowns = [];
+            appData.lists.forEach(list => {
+                list.words.forEach(word => {
+                    if (word.status === 'unknown') {
+                        unknowns.push({ ...word, listId: list.id, listName: list.name });
+                    }
+                });
+            });
+            return unknowns;
+        }
+
+        function updateBadges() {
+            const unknownCount = getAllUnknownWords().length;
+            const badge = document.getElementById('unknown-badge');
+            const gamesCount = document.getElementById('games-unknown-count');
+            
+            if (unknownCount > 0) {
+                badge.textContent = unknownCount;
+                badge.classList.remove('hidden');
+            } else {
+                badge.classList.add('hidden');
+            }
+            if (gamesCount) {
+                gamesCount.textContent = `${unknownCount} adet tekrar edilecek (Bilmiyorum) kelime var`;
+            }
+        }
+
+        // ==========================================
+        // NAVIGATION & TABS
+        // ==========================================
+        function switchTab(tabName) {
+            document.querySelectorAll('main > section').forEach(sec => sec.classList.add('hidden'));
+            document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.remove('bg-white', 'text-indigo-600', 'shadow-sm');
+                btn.classList.add('text-slate-600');
+            });
+            const activeBtn = document.getElementById(`nav-${tabName}`);
+            activeBtn.classList.add('bg-white', 'text-indigo-600', 'shadow-sm');
+            activeBtn.classList.remove('text-slate-600');
+
+            if (tabName === 'lists') {
+                renderLists();
+            } else if (tabName === 'study') {
+                populateStudyListSelect();
+                initStudySession();
+            } else if (tabName === 'games') {
+                exitGame();
+                updateBadges();
+            }
+            lucide.createIcons();
+        }
+
+        // ==========================================
+        // TEXT-TO-SPEECH (SESLENDİRME)
+        // ==========================================
+        function speakText(text, lang = 'en-US') {
+            if (!text) return;
+            if (!('speechSynthesis' in window)) {
+                showToast('Tarayıcınız seslendirme özelliğini desteklemiyor.');
+                return;
+            }
+            window.speechSynthesis.cancel();
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = lang;
+            utterance.rate = 0.92;
+            window.speechSynthesis.speak(utterance);
+        }
+
+        function speakCurrentCard(side) {
+            const word = studyCards[currentCardIndex];
+            if (!word) return;
+            if (side === 'en') {
+                speakText(word.en, 'en-US');
+            } else {
+                speakText(word.tr, 'tr-TR');
+            }
+        }
+
+        function speakCurrentSentence(side) {
+            const word = studyCards[currentCardIndex];
+            if (!word) return;
+            if (side === 'en') {
+                speakText(word.sentenceEn || word.en, 'en-US');
+            } else {
+                speakText(word.sentenceTr || word.tr, 'tr-TR');
+            }
+        }
+
+        // ==========================================
+        // TAB 1: LIST MANAGEMENT
+        // ==========================================
+        function renderLists() {
+            const container = document.getElementById('lists-container');
+            container.innerHTML = '';
+
+            if (appData.lists.length === 0) {
+                container.innerHTML = `
+                    <div class="col-span-full bg-white border border-dashed border-slate-300 rounded-2xl p-10 text-center space-y-3">
+                        <p class="text-slate-500">Henüz bir kelime listesi oluşturmadınız.</p>
+                        <button onclick="openCreateListModal()" class="text-indigo-600 font-semibold text-sm hover:underline">+ İlk listenizi oluşturun</button>
+                    </div>`;
+                return;
+            }
+
+            appData.lists.forEach(list => {
+                const total = list.words.length;
+                const known = list.words.filter(w => w.status === 'known').length;
+                const unknown = list.words.filter(w => w.status === 'unknown').length;
+                const percent = total > 0 ? Math.round((known / total) * 100) : 0;
+
+                const card = document.createElement('div');
+                card.className = 'bg-white rounded-2xl border border-slate-200 p-5 shadow-sm hover:shadow-md transition-all flex flex-col justify-between space-y-4';
+                card.innerHTML = `
+                    <div class="cursor-pointer" onclick="openListDetail('${list.id}')">
+                        <div class="flex justify-between items-start gap-2">
+                            <h3 class="font-bold text-lg text-slate-900 line-clamp-1">${escapeHtml(list.name)}</h3>
+                            <button onclick="event.stopPropagation(); deleteList('${list.id}')" class="text-slate-400 hover:text-rose-600 p-1 rounded-lg transition-colors" title="Listeyi Sil">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                        <p class="text-xs text-slate-500 mt-1 line-clamp-2">${escapeHtml(list.description || 'Açıklama yok')}</p>
+                        
+                        <div class="mt-4 space-y-1.5">
+                            <div class="flex justify-between text-xs font-medium">
+                                <span class="text-slate-500">${total} Kelime</span>
+                                <span class="text-emerald-600">%${percent} Öğrenildi</span>
+                            </div>
+                            <div class="w-full bg-slate-100 rounded-full h-1.5 overflow-hidden">
+                                <div class="bg-emerald-500 h-1.5 rounded-full transition-all" style="width: ${percent}%"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-between pt-3 border-t border-slate-100 text-xs font-semibold">
+                        <div class="flex space-x-2">
+                            <span class="text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-md">${known} Biliyorum</span>
+                            <span class="text-rose-600 bg-rose-50 px-2 py-0.5 rounded-md">${unknown} Bilmiyorum</span>
+                        </div>
+                        <button onclick="openListDetail('${list.id}')" class="text-indigo-600 hover:text-indigo-800 flex items-center space-x-1">
+                            <span>Aç</span>
+                            <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+                        </button>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+            lucide.createIcons();
+        }
+
+        function openCreateListModal() {
+            document.getElementById('new-list-name').value = '';
+            document.getElementById('new-list-desc').value = '';
+            document.getElementById('create-list-modal').classList.remove('hidden');
+            document.getElementById('new-list-name').focus();
+        }
+
+        function saveNewList() {
+            const name = document.getElementById('new-list-name').value.trim();
+            const desc = document.getElementById('new-list-desc').value.trim();
+            if (!name) {
+                showToast('Lütfen bir liste adı girin.');
+                return;
+            }
+            const newList = {
+                id: 'list-' + Date.now(),
+                name,
+                description: desc,
+                words: []
+            };
+            appData.lists.unshift(newList);
+            saveData();
+            closeModal('create-list-modal');
+            renderLists();
+            openListDetail(newList.id);
+            showToast('Yeni liste oluşturuldu!');
+        }
+
+        function deleteList(id) {
+            appData.lists = appData.lists.filter(l => l.id !== id);
+            if (activeListId === id) closeListDetail();
+            saveData();
+            renderLists();
+            showToast('Liste silindi.');
+        }
+
+        function openListDetail(id) {
+            activeListId = id;
+            const list = appData.lists.find(l => l.id === id);
+            if (!list) return;
+
+            document.getElementById('lists-container').classList.add('hidden');
+            document.getElementById('list-detail-view').classList.remove('hidden');
+            renderListDetailWords();
+        }
+
+        function closeListDetail() {
+            activeListId = null;
+            document.getElementById('list-detail-view').classList.add('hidden');
+            document.getElementById('lists-container').classList.remove('hidden');
+            renderLists();
+        }
+
+        function renderListDetailWords() {
+            const list = appData.lists.find(l => l.id === activeListId);
+            if (!list) return;
+
+            document.getElementById('detail-list-title').textContent = list.name;
+            const known = list.words.filter(w => w.status === 'known').length;
+            const unknown = list.words.filter(w => w.status === 'unknown').length;
+            document.getElementById('detail-total-count').textContent = `${list.words.length} Kelime`;
+            document.getElementById('detail-known-count').textContent = `${known} Biliyorum`;
+            document.getElementById('detail-unknown-count').textContent = `${unknown} Bilmiyorum`;
+
+            const container = document.getElementById('words-list-container');
+            container.innerHTML = '';
+
+            if (list.words.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-10 text-slate-500 text-sm">
+                        Bu listede henüz kelime yok. Sağ üstteki <strong>"Kelime Ekle"</strong> butonuna tıklayarak ilk kelimenizi ekleyin.
+                    </div>`;
+                return;
+            }
+
+            list.words.forEach(word => {
+                let statusBadge = `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">İşaretlenmemiş</span>`;
+                if (word.status === 'known') statusBadge = `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">Biliyorum</span>`;
+                if (word.status === 'unknown') statusBadge = `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700">Bilmiyorum</span>`;
+
+                const row = document.createElement('div');
+                row.className = 'p-4 rounded-xl border border-slate-200 hover:border-indigo-200 transition-colors bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-4';
+                row.innerHTML = `
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 flex-1">
+                        <div>
+                            <div class="flex items-center space-x-2">
+                                <span class="font-bold text-slate-900">${escapeHtml(word.en)}</span>
+                                <button onclick="speakText('${escapeJs(word.en)}', 'en-US')" class="text-indigo-500 hover:text-indigo-700" title="Dinle">
+                                    <i data-lucide="volume-2" class="w-4 h-4"></i>
+                                </button>
+                                ${statusBadge}
+                            </div>
+                            ${word.formsEn ? `<p class="text-xs text-indigo-600 mt-0.5">${escapeHtml(word.formsEn)}</p>` : ''}
+                            ${word.sentenceEn ? `<p class="text-xs text-slate-500 italic mt-1">"${escapeHtml(word.sentenceEn)}"</p>` : ''}
+                        </div>
+                        <div class="sm:border-l sm:border-slate-100 sm:pl-4">
+                            <p class="font-semibold text-slate-800">${escapeHtml(word.tr)}</p>
+                            ${word.formsTr ? `<p class="text-xs text-emerald-600 mt-0.5">${escapeHtml(word.formsTr)}</p>` : ''}
+                            ${word.sentenceTr ? `<p class="text-xs text-slate-500 italic mt-1">"${escapeHtml(word.sentenceTr)}"</p>` : ''}
+                        </div>
+                    </div>
+                    <div class="flex items-center space-x-1 self-end sm:self-center">
+                        <button onclick="openEditWordModal('${word.id}')" class="p-2 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors" title="Düzenle">
+                            <i data-lucide="pencil" class="w-4 h-4"></i>
+                        </button>
+                        <button onclick="deleteWord('${word.id}')" class="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors" title="Sil">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                `;
+                container.appendChild(row);
+            });
+            lucide.createIcons();
+        }
+
+        function openAddWordModal() {
+            document.getElementById('word-modal-title').textContent = 'Yeni Kelime Ekle';
+            document.getElementById('edit-word-id').value = '';
+            document.getElementById('word-en').value = '';
+            document.getElementById('word-forms-en').value = '';
+            document.getElementById('word-sentence-en').value = '';
+            document.getElementById('word-tr').value = '';
+            document.getElementById('word-forms-tr').value = '';
+            document.getElementById('word-sentence-tr').value = '';
+            document.getElementById('word-modal').classList.remove('hidden');
+            document.getElementById('word-en').focus();
+        }
+
+        function openEditWordModal(wordId) {
+            const list = appData.lists.find(l => l.id === activeListId);
+            const word = list?.words.find(w => w.id === wordId);
+            if (!word) return;
+
+            document.getElementById('word-modal-title').textContent = 'Kelimeyi Düzenle';
+            document.getElementById('edit-word-id').value = word.id;
+            document.getElementById('word-en').value = word.en;
+            document.getElementById('word-forms-en').value = word.formsEn || '';
+            document.getElementById('word-sentence-en').value = word.sentenceEn || '';
+            document.getElementById('word-tr').value = word.tr;
+            document.getElementById('word-forms-tr').value = word.formsTr || '';
+            document.getElementById('word-sentence-tr').value = word.sentenceTr || '';
+            document.getElementById('word-modal').classList.remove('hidden');
+        }
+
+        function saveWord() {
+            const en = document.getElementById('word-en').value.trim();
+            const tr = document.getElementById('word-tr').value.trim();
+            if (!en || !tr) {
+                showToast('İngilizce kelime ve Türkçe anlamı zorunludur.');
+                return;
+            }
+            const list = appData.lists.find(l => l.id === activeListId);
+            if (!list) return;
+
+            const editId = document.getElementById('edit-word-id').value;
+            const wordPayload = {
+                en,
+                formsEn: document.getElementById('word-forms-en').value.trim(),
+                sentenceEn: document.getElementById('word-sentence-en').value.trim(),
+                tr,
+                formsTr: document.getElementById('word-forms-tr').value.trim(),
+                sentenceTr: document.getElementById('word-sentence-tr').value.trim(),
+            };
+
+            if (editId) {
+                const idx = list.words.findIndex(w => w.id === editId);
+                if (idx !== -1) {
+                    list.words[idx] = { ...list.words[idx], ...wordPayload };
+                }
+                showToast('Kelime güncellendi.');
+            } else {
+                list.words.unshift({
+                    id: 'w-' + Date.now(),
+                    ...wordPayload,
+                    status: 'unmarked'
+                });
+                showToast('Kelime listeye eklendi.');
+            }
+
+            saveData();
+            closeModal('word-modal');
+            renderListDetailWords();
+        }
+
+        function deleteWord(wordId) {
+            const list = appData.lists.find(l => l.id === activeListId);
+            if (!list) return;
+            list.words = list.words.filter(w => w.id !== wordId);
+            saveData();
+            renderListDetailWords();
+            showToast('Kelime silindi.');
+        }
+
+        function studyCurrentList() {
+            const listToStudy = activeListId;
+            switchTab('study');
+            document.getElementById('study-list-select').value = listToStudy;
+            initStudySession();
+        }
+
+        // ==========================================
+        // TAB 2: STUDY / FLASHCARDS
+        // ==========================================
+        function populateStudyListSelect() {
+            const select = document.getElementById('study-list-select');
+            const prevVal = select.value;
+            select.innerHTML = `<option value="all">Tüm Listelerim</option>`;
+            appData.lists.forEach(list => {
+                select.innerHTML += `<option value="${list.id}">${escapeHtml(list.name)} (${list.words.length})</option>`;
+            });
+            if (prevVal && [...select.options].some(o => o.value === prevVal)) {
+                select.value = prevVal;
+            }
+        }
+
+        function initStudySession() {
+            const listVal = document.getElementById('study-list-select').value;
+            const filterVal = document.getElementById('study-filter-select').value;
+
+            let wordsPool = [];
+            if (listVal === 'all') {
+                appData.lists.forEach(l => l.words.forEach(w => wordsPool.push({ ...w, _listId: l.id })));
+            } else {
+                const l = appData.lists.find(x => x.id === listVal);
+                if (l) wordsPool = l.words.map(w => ({ ...w, _listId: l.id }));
+            }
+
+            if (filterVal !== 'all') {
+                wordsPool = wordsPool.filter(w => (w.status || 'unmarked') === filterVal);
+            }
+
+            studyCards = wordsPool;
+            currentCardIndex = 0;
+            isCardFlipped = false;
+            renderStudyCard();
+        }
+
+        function renderStudyCard() {
+            const area = document.getElementById('flashcard-area');
+            const actions = document.getElementById('study-actions');
+            const empty = document.getElementById('study-empty-state');
+            const progressWrapper = document.getElementById('study-progress-wrapper');
+
+            if (studyCards.length === 0) {
+                area.classList.add('hidden');
+                actions.classList.add('hidden');
+                progressWrapper.classList.add('hidden');
+                empty.classList.remove('hidden');
+                return;
+            }
+
+            area.classList.remove('hidden');
+            actions.classList.remove('hidden');
+            progressWrapper.classList.remove('hidden');
+            empty.classList.add('hidden');
+
+            const card = studyCards[currentCardIndex];
+            const inner = document.getElementById('flashcard-inner');
+            inner.classList.remove('rotate-y-180');
+            isCardFlipped = false;
+
+            document.getElementById('card-front-word').textContent = card.en;
+            const formsEnEl = document.getElementById('card-front-forms');
+            formsEnEl.textContent = card.formsEn || '';
+            formsEnEl.style.display = card.formsEn ? 'inline-block' : 'none';
+            document.getElementById('card-front-sentence').textContent = card.sentenceEn || 'Örnek cümle eklenmemiş.';
+
+            document.getElementById('card-back-word').textContent = card.tr;
+            const formsTrEl = document.getElementById('card-back-forms');
+            formsTrEl.textContent = card.formsTr || '';
+            formsTrEl.style.display = card.formsTr ? 'inline-block' : 'none';
+            document.getElementById('card-back-sentence').textContent = card.sentenceTr || 'Örnek cümle çevirisi eklenmemiş.';
+
+            document.getElementById('study-counter').textContent = `Kart ${currentCardIndex + 1} / ${studyCards.length}`;
+            const percent = Math.round(((currentCardIndex + 1) / studyCards.length) * 100);
+            document.getElementById('study-progress-bar').style.width = `${percent}%`;
+
+            const badge = document.getElementById('study-status-badge');
+            if (card.status === 'known') {
+                badge.textContent = 'Biliyorum';
+                badge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-700';
+            } else if (card.status === 'unknown') {
+                badge.textContent = 'Bilmiyorum';
+                badge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-rose-100 text-rose-700';
+            } else {
+                badge.textContent = 'İşaretlenmemiş';
+                badge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-200 text-slate-600';
+            }
+        }
+
+        function flipCard() {
+            const inner = document.getElementById('flashcard-inner');
+            isCardFlipped = !isCardFlipped;
+            inner.classList.toggle('rotate-y-180', isCardFlipped);
+        }
+
+        function nextCard() {
+            if (studyCards.length === 0) return;
+            currentCardIndex = (currentCardIndex + 1) % studyCards.length;
+            renderStudyCard();
+        }
+
+        function prevCard() {
+            if (studyCards.length === 0) return;
+            currentCardIndex = (currentCardIndex - 1 + studyCards.length) % studyCards.length;
+            renderStudyCard();
+        }
+
+        function markWordStatus(status) {
+            if (studyCards.length === 0) return;
+            const current = studyCards[currentCardIndex];
+            const list = appData.lists.find(l => l.id === current._listId);
+            const wordObj = list?.words.find(w => w.id === current.id);
+            
+            if (wordObj) {
+                wordObj.status = status;
+                current.status = status;
+                saveData();
+                showToast(status === 'known' ? '"Biliyorum" olarak işaretlendi.' : '"Bilmiyorum" grubuna eklendi.');
+            }
+
+            if (currentCardIndex < studyCards.length - 1) {
+                currentCardIndex++;
+            }
+            renderStudyCard();
+        }
+
+        // Keyboard support for flashcards
+        document.addEventListener('keydown', (e) => {
+            if (document.getElementById('tab-study').classList.contains('hidden')) return;
+            if (e.code === 'Space') {
+                e.preventDefault();
+                flipCard();
+            } else if (e.code === 'ArrowRight') {
+                nextCard();
+            } else if (e.code === 'ArrowLeft') {
+                prevCard();
+            }
+        });
+
+        // ==========================================
+        // TAB 3: REVIEW GAMES (UNKNOWN WORDS)
+        // ==========================================
+        function exitGame() {
+            document.getElementById('game-menu').classList.remove('hidden');
+            document.getElementById('active-game-area').classList.add('hidden');
+        }
+
+        function startGame(type) {
+            const unknowns = getAllUnknownWords();
+            if (unknowns.length === 0) {
+                showToast('"Bilmiyorum" olarak işaretlenmiş kelime bulunmuyor! Önce kartlara çalışın.');
+                return;
+            }
+
+            gameWords = [...unknowns].sort(() => Math.random() - 0.5);
+            currentGameScore = 0;
+            gameStep = 0;
+            document.getElementById('game-menu').classList.add('hidden');
+            document.getElementById('active-game-area').classList.remove('hidden');
+            updateGameScore();
+
+            if (type === 'quiz') {
+                document.getElementById('active-game-title').textContent = 'Çoktan Seçmeli Test';
+                renderQuizStep();
+            } else if (type === 'match') {
+                document.getElementById('active-game-title').textContent = 'Eşleştirme Oyunu';
+                renderMatchGame();
+            } else if (type === 'typing') {
+                document.getElementById('active-game-title').textContent = 'Yazma Pratiği';
+                renderTypingStep();
+            }
+            lucide.createIcons();
+        }
+
+        function updateGameScore() {
+            document.getElementById('active-game-score').textContent = `Skor: ${currentGameScore}`;
+        }
+
+        // --- Game 1: Multiple Choice Quiz ---
+        function renderQuizStep() {
+            const container = document.getElementById('game-content');
+            if (gameStep >= gameWords.length) {
+                container.innerHTML = `
+                    <div class="text-center py-8 space-y-4">
+                        <div class="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto">
+                            <i data-lucide="trophy" class="w-8 h-8"></i>
+                        </div>
+                        <h3 class="text-2xl font-bold text-slate-900">Tebrikler! Test Bitti</h3>
+                        <p class="text-slate-600">Toplam <strong>${gameWords.length}</strong> soruda <strong>${currentGameScore}</strong> doğru yaptınız.</p>
+                        <button onclick="exitGame()" class="bg-indigo-600 text-white px-6 py-2.5 rounded-xl font-medium hover:bg-indigo-700">Oyunlara Dön</button>
+                    </div>`;
+                lucide.createIcons();
+                return;
+            }
+
+            const target = gameWords[gameStep];
+            // Build distractors from all words in appData
+            let allWords = [];
+            appData.lists.forEach(l => allWords.push(...l.words));
+            let distractors = allWords.filter(w => w.id !== target.id).sort(() => Math.random() - 0.5).slice(0, 3);
+            let options = [target, ...distractors].sort(() => Math.random() - 0.5);
+
+            container.innerHTML = `
+                <div class="text-center space-y-6">
+                    <div class="text-xs font-semibold text-slate-400">Soru ${gameStep + 1} / ${gameWords.length}</div>
+                    <div class="flex items-center justify-center space-x-3">
+                        <h3 class="text-3xl font-bold text-slate-900">${escapeHtml(target.en)}</h3>
+                        <button onclick="speakText('${escapeJs(target.en)}', 'en-US')" class="p-2 rounded-full bg-indigo-50 text-indigo-600 hover:bg-indigo-100">
+                            <i data-lucide="volume-2" class="w-5 h-5"></i>
+                        </button>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-xl mx-auto pt-4" id="quiz-options">
+                        ${options.map(opt => `
+                            <button onclick="checkQuizAnswer(this, '${opt.id}', '${target.id}')" class="p-4 rounded-xl border-2 border-slate-200 hover:border-indigo-400 bg-slate-50 font-medium text-slate-800 transition-all text-center">
+                                ${escapeHtml(opt.tr)}
+                            </button>
+                        `).join('')}
+                    </div>
+                </div>`;
+            lucide.createIcons();
+        }
+
+        function checkQuizAnswer(btn, selectedId, targetId) {
+            const buttons = document.querySelectorAll('#quiz-options button');
+            buttons.forEach(b => b.disabled = true);
+
+            if (selectedId === targetId) {
+                btn.classList.replace('border-slate-200', 'border-emerald-500');
+                btn.classList.replace('bg-slate-50', 'bg-emerald-50');
+                btn.classList.add('text-emerald-800');
+                currentGameScore++;
+                updateGameScore();
+                showToast('Doğru cevap! +1 Puan');
+            } else {
+                btn.classList.replace('border-slate-200', 'border-rose-500');
+                btn.classList.replace('bg-slate-50', 'bg-rose-50');
+                btn.classList.add('text-rose-800');
+                showToast('Yanlış cevap.');
+            }
+
+            setTimeout(() => {
+                gameStep++;
+                renderQuizStep();
+            }, 1100);
+        }
+
+        // --- Game 2: Matching Game ---
+        let matchSelected = null;
+        let matchPairsLeft = 0;
+
+        function renderMatchGame() {
+            const container = document.getElementById('game-content');
+            const subset = gameWords.slice(0, 6); // Max 6 pairs at a time
+            matchPairsLeft = subset.length;
+            matchSelected = null;
+
+            const tiles = [];
+            subset.forEach(w => {
+                tiles.push({ id: w.id, text: w.en, type: 'en' });
+                tiles.push({ id: w.id, text: w.tr, type: 'tr' });
+            });
+            tiles.sort(() => Math.random() - 0.5);
+
+            container.innerHTML = `
+                <p class="text-center text-sm text-slate-500 mb-5">İngilizce kelimeye ve ardından Türkçe karşılığına tıklayarak eşleştirin.</p>
+                <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3" id="match-grid">
+                    ${tiles.map((t, i) => `
+                        <button onclick="handleMatchClick(this, '${t.id}', '${t.type}')" class="match-tile p-4 min-h-[84px] rounded-xl border-2 border-slate-200 bg-slate-50 hover:border-indigo-300 font-semibold text-sm text-slate-800 transition-all flex items-center justify-center text-center">
+                            ${escapeHtml(t.text)}
+                        </button>
+                    `).join('')}
+                </div>`;
+        }
+
+        function handleMatchClick(btn, id, type) {
+            if (btn.classList.contains('matched')) return;
+            if (type === 'en') speakText(btn.textContent.trim(), 'en-US');
+
+            if (!matchSelected) {
+                matchSelected = { btn, id, type };
+                btn.classList.replace('border-slate-200', 'border-indigo-500');
+                btn.classList.replace('bg-slate-50', 'bg-indigo-50');
+                return;
+            }
+
+            if (matchSelected.btn === btn) {
+                btn.classList.replace('border-indigo-500', 'border-slate-200');
+                btn.classList.replace('bg-indigo-50', 'bg-slate-50');
+                matchSelected = null;
+                return;
+            }
+
+            if (matchSelected.id === id && matchSelected.type !== type) {
+                // Correct Match
+                [btn, matchSelected.btn].forEach(b => {
+                    b.classList.add('matched', 'opacity-40', 'bg-emerald-50', 'border-emerald-500');
+                    b.classList.remove('border-indigo-500', 'bg-indigo-50', 'border-slate-200');
+                    b.disabled = true;
+                });
+                currentGameScore++;
+                updateGameScore();
+                matchPairsLeft--;
+                matchSelected = null;
+
+                if (matchPairsLeft === 0) {
+                    setTimeout(() => {
+                        document.getElementById('game-content').innerHTML = `
+                            <div class="text-center py-8 space-y-4">
+                                <div class="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto">
+                                    <i data-lucide="check-circle" class="w-8 h-8"></i>
+                                </div>
+                                <h3 class="text-2xl font-bold text-slate-900">Harika! Tümünü Eşleştirdiniz</h3>
+                                <button onclick="exitGame()" class="bg-indigo-600 text-white px-6 py-2.5 rounded-xl font-medium hover:bg-indigo-700">Oyunlara Dön</button>
+                            </div>`;
+                        lucide.createIcons();
+                    }, 500);
+                }
+            } else {
+                // Wrong Match
+                const firstBtn = matchSelected.btn;
+                btn.classList.replace('border-slate-200', 'border-rose-500');
+                firstBtn.classList.replace('border-indigo-500', 'border-rose-500');
+                matchSelected = null;
+                setTimeout(() => {
+                    [btn, firstBtn].forEach(b => {
+                        b.classList.remove('border-rose-500', 'bg-indigo-50');
+                        b.classList.add('border-slate-200', 'bg-slate-50');
+                    });
+                }, 600);
+            }
+        }
+
+        // --- Game 3: Typing Practice ---
+        function renderTypingStep() {
+            const container = document.getElementById('game-content');
+            if (gameStep >= gameWords.length) {
+                container.innerHTML = `
+                    <div class="text-center py-8 space-y-4">
+                        <div class="w-16 h-16 bg-amber-100 text-amber-600 rounded-full flex items-center justify-center mx-auto">
+                            <i data-lucide="award" class="w-8 h-8"></i>
+                        </div>
+                        <h3 class="text-2xl font-bold text-slate-900">Yazma Pratiği Tamamlandı!</h3>
+                        <p class="text-slate-600">Skorunuz: <strong>${currentGameScore} / ${gameWords.length}</strong></p>
+                        <button onclick="exitGame()" class="bg-indigo-600 text-white px-6 py-2.5 rounded-xl font-medium hover:bg-indigo-700">Oyunlara Dön</button>
+                    </div>`;
+                lucide.createIcons();
+                return;
+            }
+
+            const target = gameWords[gameStep];
+            container.innerHTML = `
+                <div class="max-w-md mx-auto text-center space-y-5">
+                    <div class="text-xs font-semibold text-slate-400">Kelime ${gameStep + 1} / ${gameWords.length}</div>
+                    <div class="bg-slate-50 p-6 rounded-2xl border border-slate-200 space-y-2">
+                        <p class="text-xs uppercase tracking-wider text-slate-400 font-bold">Türkçe Anlamı</p>
+                        <h3 class="text-2xl font-bold text-slate-900">${escapeHtml(target.tr)}</h3>
+                    </div>
+                    <div class="flex items-center justify-center space-x-2">
+                        <button onclick="speakText('${escapeJs(target.en)}', 'en-US')" class="text-xs font-semibold text-indigo-600 bg-indigo-50 px-3 py-1.5 rounded-lg flex items-center space-x-1 hover:bg-indigo-100">
+                            <i data-lucide="volume-2" class="w-4 h-4"></i>
+                            <span>İpucu: Dinle</span>
+                        </button>
+                    </div>
+                    <form onsubmit="event.preventDefault(); checkTypingAnswer('${escapeJs(target.en)}')" class="space-y-3">
+                        <input type="text" id="typing-input" autocomplete="off" placeholder="İngilizcesini buraya yazın..." class="w-full text-center border-2 border-slate-300 rounded-xl px-4 py-3 text-base font-medium focus:outline-none focus:border-indigo-500">
+                        <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 rounded-xl transition-colors">Kontrol Et</button>
+                    </form>
+                </div>`;
+            lucide.createIcons();
+            document.getElementById('typing-input').focus();
+        }
+
+        function checkTypingAnswer(correctEn) {
+            const val = document.getElementById('typing-input').value.trim().toLowerCase();
+            if (!val) return;
+            if (val === correctEn.toLowerCase()) {
+                currentGameScore++;
+                updateGameScore();
+                showToast('Harika! Doğru yazdınız.');
+                gameStep++;
+                renderTypingStep();
+            } else {
+                showToast(`Yanlış. Doğrusu: "${correctEn}"`);
+                gameStep++;
+                setTimeout(renderTypingStep, 1200);
+            }
+        }
+
+        // ==========================================
+        // HELPERS
+        // ==========================================
+        function closeModal(id) {
+            document.getElementById(id).classList.add('hidden');
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function escapeJs(text) {
+            return String(text || '').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+        }
+
+        // Initialize App
+        window.onload = function() {
+            renderLists();
+            updateBadges();
+            lucide.createIcons();
+        };
+    </script>
+</body>
+</html>
